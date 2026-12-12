@@ -32,7 +32,21 @@ Singleton {
 
     Process {
         id: readBackground
-        command: ["readlink", "-f", root.currentBackgroundLink]
+        command: [
+            "sh",
+            "-c",
+            [
+                'link="$1"',
+                'bg=$(readlink -f "$link" 2>/dev/null || true)',
+                'if [ -f "$bg" ]; then printf "%s\\n" "$bg"; exit 0; fi',
+                'bg=$(omarchy-shell shell selectedBackground 2>/dev/null || true)',
+                'if [ -f "$bg" ]; then printf "%s\\n" "$bg"; exit 0; fi',
+                'bg=$(find -L "${HOME}/.local/state/omarchy/current/theme/backgrounds" -maxdepth 1 -type f \\( -iname "*.webp" -o -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \\) ! -name "omarchy.*" 2>/dev/null | LC_ALL=C sort | head -n 1)',
+                'if [ -f "$bg" ]; then printf "%s\\n" "$bg"; fi'
+            ].join("; "),
+            "sh",
+            root.currentBackgroundLink
+        ]
         stdout: StdioCollector {
             onStreamFinished: root.setBackground(text)
         }
